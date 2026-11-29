@@ -1,4 +1,4 @@
-"""Validate one zero of the finite multiple-shooting system by Brouwer."""
+"""Validate the constant-viscosity multiple-shooting zero by Brouwer."""
 
 import argparse
 import json
@@ -15,12 +15,11 @@ from interval import Dual, I, inverse3, matmul, stack, sum_up, up
 
 
 WORK=Path(__file__).resolve().parent.parent
-PARAMETER_CENTER=['.0080753099927','4.23911566041','-3.597325845']
-CANONICAL_MESH = (512, 4096, 14)
+PARAMETER_CENTER=['0.5387308100335','4.134811022358','-3.403912974102']
+CANONICAL_MESH = (768, 4096, 14)
 CANONICAL_RADIUS = '0.00000001'
-PUBLISHED_BROUWER_BOUND = Fraction('2.84e-9')
-PUBLISHED_THETA_RANGE = (Fraction('0.0080753099546430'),
-                         Fraction('0.0080753100307570'))
+THEOREM_BOUND = Fraction('1.2e-9')
+THEOREM_EPSILON_RANGE = (Fraction('0.53873080994'), Fraction('0.53873081013'))
 
 
 def rational_array(array):
@@ -47,32 +46,32 @@ def positive_matvec(A,r):
     return sum_up(up(A*r[...,None,:]))
 
 
-def prepend_theta(col):
+def first_column(col):
     zeros=np.zeros_like(col.lo)
     return stack([col,I(zeros),I(zeros)])
 
 
-def read_start(radius_exact):
+def read_start(radius_exact, radius_text):
     tail_script=WORK/'cert-tail'/'affine.py'
-    certified=run([executable,'-X','utf8',str(tail_script)],check=True,
+    certified=run([executable,'-B','-X','utf8',str(tail_script),'--radius',radius_text],check=True,
                   capture_output=True,text=True,encoding='utf-8')
     tail_record=json.loads(certified.stdout)
     if radius_exact>Fraction(tail_record['max_radius']) or Fraction(tail_record['h']) != Fraction(1,50):
         raise ArithmeticError('tail certificate has a different radius or initial time')
     p0=tail_record['p0']
-    if (p0!=PARAMETER_CENTER or tail_record['inputs']!=['theta','logA','B']
+    if (p0!=PARAMETER_CENTER or tail_record['inputs']!=['epsilon','logA','B']
             or tail_record['outputs']!=['log_phi','psi','w']):
         raise ArithmeticError('tail certificate describes a different parameter map')
-    exact_theta=Fraction(p0[0])
+    exact_epsilon=Fraction(p0[0])
     model=run_path(str(WORK/'cert-center'/'center.py'))
     model['check_constants']()
     center=model['enclose_center']
-    exact=center(exact_theta,exact_theta,eta=Fraction(1,5),order=20)
-    box=center(exact_theta-radius_exact,exact_theta+radius_exact,eta=Fraction(1,5),order=20)
+    exact=center(exact_epsilon,exact_epsilon,eta=Fraction(1,5),order=20)
+    box=center(exact_epsilon-radius_exact,exact_epsilon+radius_exact,eta=Fraction(1,5),order=20)
     C=I(STATE_SCALE['center'])
     T=I(STATE_SCALE['tail'])
     left_value=stack([from_exact(x.val) for x in exact])/C
-    left_slope=prepend_theta(stack([from_exact(x.dtheta) for x in box])/C)
+    left_slope=first_column(stack([from_exact(x.derivative) for x in box])/C)
     right_value=rational_array(tail_record['offset'])/T
     right_slope=rational_array(tail_record['jacobian'])/T[:,None]
     radius=I.rational(radius_exact)
@@ -81,18 +80,19 @@ def read_start(radius_exact):
                     +radius*radius*rational_array(tail_record['quadratic_coefficient'])
                     +rational_array(tail_record['exact_tail_remainder']))/T
     print('center and tail initial certificates recomputed',flush=True)
+    print('tail endpoint remainder sharp bounds =',tail_record['exact_tail_remainder'],flush=True)
     return p0, (left_value,left_slope,np.zeros(3)), (right_value,right_slope,tail_deviation.hi)
 
 
 class Arc:
     def __init__(self, kind, count, order, p0, initial, radius):
         value,slope,nonlinear_start=initial
-        theta=I.rational(p0[0])
+        epsilon=I.rational(p0[0])
         time,step,guess_grid=time_grid(kind,count)
         self.nodes=numerical_nodes(kind,guess_grid,float(p0[0]),value.mid())
         print(f'{kind} numerical nodes ready',flush=True)
         nominal,tangent=validated_flows(kind,time,step,self.nodes,radius,
-                                       theta,theta+I.pm(radius),order)
+                                       epsilon,epsilon+I.pm(radius),order)
         # The Q matrices are untrusted guesses. Their inverses and all
         # transformed interval blocks are recomputed by outward arithmetic.
         Q=[np.eye(3)]
@@ -104,7 +104,7 @@ class Arc:
             raise ArithmeticError('Q rows exceed the flow input envelope')
         inv=inverse3(I(Q[1:]))
         tangent_y=matmul(matmul(inv,tangent[:,:,:3]),I(Q[:-1]))
-        tangent_p=prepend_theta(matmul(inv,tangent[:,:,3,None])[...,0])
+        tangent_p=first_column(matmul(inv,tangent[:,:,3,None])[...,0])
         self.M=tangent_y.mid()
         self.N=tangent_p.mid()
         self.start=slope.mid()  # initial frame is the exact identity
@@ -127,25 +127,20 @@ class Arc:
         return stack(sensitivity,axis=0),np.asarray(forced)
 
 
-def check_root(center, tail, p0, radius):
-    theta=I.rational(p0[0])
+def check_root(center, tail, radius):
     final=center.nodes[-1]
     tip=tail.nodes[-1]
-    nominal=stack(terminal([I(v) for v in tip],theta))-I(final)
-    uncertain=I(tip)+I.pm(up(2*radius))
-    derivatives=terminal([Dual(uncertain[i],np.eye(4)[i]) for i in range(3)],
-                         Dual(theta+I.pm(radius),np.eye(4)[3]))
-    derivatives=stack([x.d for x in derivatives],axis=0)
+    nominal=stack(terminal([I(v) for v in tip]))-I(final)
+    # The terminal map is affine, with no parameter dependence at theta=0.
+    derivatives=stack([x.d for x in terminal([Dual(I(tip[i]),np.eye(4)[i]) for i in range(3)])],axis=0)
     Jc=-center.Q[-1]
     bound_t=matmul(derivatives[:,:3],I(tail.Q[-1]))
-    bound_p=prepend_theta(derivatives[:,3])
-    Jt,Jp=bound_t.mid(),bound_p.mid()
-    match_dev=add_bounds(nominal.mag(), up(radius*row_bound(bound_t-I(Jt))),
-                         up(radius*row_bound(bound_p-I(Jp))))
+    Jt=bound_t.mid()
+    match_dev=add_bounds(nominal.mag(),up(radius*row_bound(bound_t-I(Jt))))
 
     C,E=center.transport()
     T,H=tail.transport()
-    matching=matmul(I(Jc),C[-1])+matmul(I(Jt),T[-1])+I(Jp)
+    matching=matmul(I(Jc),C[-1])+matmul(I(Jt),T[-1])
     inverse=inverse3(matching)
     param_bound=positive_matvec(inverse.mag(),add_bounds(
         match_dev,positive_matvec(np.abs(Jc),E[-1]),positive_matvec(np.abs(Jt),H[-1])))
@@ -167,19 +162,10 @@ def parameter_enclosure(center, radius):
     return center - radius, center + radius
 
 
-def verify_published_estimates(bound, theta_enclosure):
-    if Fraction.from_float(float(bound)) >= PUBLISHED_BROUWER_BOUND:
-        raise ArithmeticError('published Brouwer bound was not verified')
-    lo, hi = theta_enclosure
-    published_lo, published_hi = PUBLISHED_THETA_RANGE
-    if lo < published_lo or hi > published_hi:
-        raise ArithmeticError('published theta enclosure was not verified')
-
-
 def print_parameter_ranges(p0,bounds):
     digits=16
     scale=10**digits
-    for name,middle,r in zip(('theta','logA','B'),p0,bounds):
+    for name,middle,r in zip(('epsilon','logA','B'),p0,bounds):
         ends=[end*scale for end in parameter_enclosure(middle,r)]
         low=ends[0].numerator//ends[0].denominator
         high=-(-ends[1].numerator//ends[1].denominator)
@@ -206,22 +192,26 @@ def main():
             args.center>0 and args.tail>0):
         parser.error('radius or discretization outside this checker\'s range')
     print(f'NumPy {np.__version__}; outward binary64 and exact rational input',flush=True)
-    p0,left,right=read_start(radius_exact)
+    print(f'theta=0 (exact), mesh={args.center}+{args.tail}, Taylor order={args.order}',flush=True)
+    p0,left,right=read_start(radius_exact,args.radius)
     radius=I.rational(radius_exact)
     # An outward-widened radius is used in all upper estimates. Only the
     # final comparison uses the lower enclosure of the exact radius.
     with np.errstate(invalid='raise',over='raise',divide='raise',under='ignore'):
         center=Arc('center',args.center,args.order,p0,left,radius.hi)
         tail=Arc('tail',args.tail,args.order,p0,right,radius.hi)
-        bound,parameters=check_root(center,tail,p0,radius.hi)
+        bound,parameters=check_root(center,tail,radius.hi)
     print(f'Brouwer bound={bound:.12g}, exact radius={args.radius}',flush=True)
     if not np.isfinite(bound) or bound>=radius.lo:
         raise ArithmeticError('strict self-map was not verified')
-    if ((args.center, args.tail, args.order) == CANONICAL_MESH
-            and radius_exact == Fraction(CANONICAL_RADIUS)):
-        verify_published_estimates(bound, parameter_enclosure(p0[0], parameters[0]))
-        print('Published Brouwer bound and theta enclosure verified',flush=True)
-    print('VERIFIED: an exact radial profile exists in the parameter box',flush=True)
+    if (args.center, args.tail, args.order) == CANONICAL_MESH and radius_exact == Fraction(CANONICAL_RADIUS):
+        lo,hi=parameter_enclosure(p0[0],parameters[0])
+        if Fraction.from_float(float(bound))>=THEOREM_BOUND:
+            raise ArithmeticError('the theorem self-map bound was not verified')
+        if lo<THEOREM_EPSILON_RANGE[0] or hi>THEOREM_EPSILON_RANGE[1]:
+            raise ArithmeticError('the theorem epsilon interval was not verified')
+        print('Theorem bound and exact rational epsilon enclosure verified',flush=True)
+    print('VERIFIED: an exact radial profile at theta=0 exists in the parameter box',flush=True)
     print_parameter_ranges(p0,parameters)
 
 

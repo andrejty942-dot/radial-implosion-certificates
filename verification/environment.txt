@@ -1,0 +1,4 @@
+Python 3.12.14
+NumPy 2.3.5
+Windows-11-10.0.26100-SP0
+AMD64

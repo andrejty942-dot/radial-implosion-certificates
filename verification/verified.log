@@ -1,0 +1,24 @@
+NumPy 2.3.5; outward binary64 and exact rational input
+theta=0 (exact), mesh=768+4096, Taylor order=14
+center and tail initial certificates recomputed
+tail endpoint remainder sharp bounds = ['3.997937736309764986542318761523675529274183523351672236E-21', '2.852406746669570307193060098437267047148406092821617288E-20', '1.426203373334785153596530049218633523574203046410808644E-18']
+center numerical nodes ready
+center local flow bounds: steps=768 min transport gap>=0.316847495888 max h ||J||=0.7154 Taylor value tail=3.528e-20 Taylor derivative tail=1.004e-17
+center node defects: max nominal=5.383e-14 max nonlinear=3.889e-16
+tail numerical nodes ready
+tail local flow bounds: steps=4096 min transport gap>=0.445905237769 max h ||J||=0.4691 Taylor value tail=4.522e-24 Taylor derivative tail=2.52e-20
+tail node defects: max nominal=2.894e-14 max nonlinear=1.078e-15
+nominal matching residual abs upper = [5.44453371e-13 8.30863156e-13 4.26325641e-14]
+reference Schur matrix midpoint =
+ [[ 5.63869045 -0.75594205  1.61265938]
+ [-1.08229303 -0.25117812  0.15573341]
+ [-3.27870314  3.79902021  0.81979487]]
+reference Schur interval max width <= 3.390598912744736e-11
+parameter displacement bounds = [9.01961147e-11 2.36612765e-10 3.77703564e-10]
+max center and tail node displacement bounds = 1.1175810883723872e-09 1.0297689926981611e-09
+Brouwer bound=1.11758108837e-09, exact radius=0.00000001
+Theorem bound and exact rational epsilon enclosure verified
+VERIFIED: an exact radial profile at theta=0 exists in the parameter box
+epsilon in [0.5387308099433038, 0.5387308101236962]
+logA in [4.1348110221213872, 4.1348110225946128]
+B in [-3.4039129744797036, -3.4039129737242964]

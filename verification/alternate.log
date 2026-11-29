@@ -1,0 +1,23 @@
+NumPy 2.3.5; outward binary64 and exact rational input
+theta=0 (exact), mesh=896+4608, Taylor order=12
+center and tail initial certificates recomputed
+tail endpoint remainder sharp bounds = ['3.997937736309764986542318761523675529274183523351672236E-21', '2.852406746669570307193060098437267047148406092821617288E-20', '1.426203373334785153596530049218633523574203046410808644E-18']
+center numerical nodes ready
+center local flow bounds: steps=896 min transport gap>=0.316855259494 max h ||J||=0.6132 Taylor value tail=1.65e-18 Taylor derivative tail=4.668e-16
+center node defects: max nominal=4.568e-14 max nonlinear=3.205e-16
+tail numerical nodes ready
+tail local flow bounds: steps=4608 min transport gap>=0.445905967852 max h ||J||=0.417 Taylor value tail=2.186e-21 Taylor derivative tail=1.22e-17
+tail node defects: max nominal=2.588e-14 max nonlinear=9.271e-16
+nominal matching residual abs upper = [6.29718500e-13 8.72774075e-13 5.32907052e-14]
+reference Schur matrix midpoint =
+ [[ 5.63869045 -0.75594205  1.61265938]
+ [-1.08229303 -0.25117812  0.15573341]
+ [-3.27870314  3.79902021  0.81979487]]
+reference Schur interval max width <= 3.8179015504624665e-11
+parameter displacement bounds = [9.01355453e-11 2.34808944e-10 3.76114351e-10]
+max center and tail node displacement bounds = 1.117961226134254e-09 1.0214523214313116e-09
+Brouwer bound=1.11796122613e-09, exact radius=0.00000001
+VERIFIED: an exact radial profile at theta=0 exists in the parameter box
+epsilon in [0.5387308099433644, 0.5387308101236356]
+logA in [4.1348110221231910, 4.1348110225928090]
+B in [-3.4039129744781144, -3.4039129737258856]

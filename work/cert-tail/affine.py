@@ -34,7 +34,7 @@ class Direction(ParameterJet):
         y=self.x.exp()
         return Direction(y,y*self.d,y*(self.e+self.d*self.d/2))
 
-P0=('.0080753099927','4.23911566041','-3.597325845')
+P0=('0.5387308100335','4.134811022358','-3.403912974102')
 H=I('.02')
 N=28
 def endpoint(p):
@@ -76,7 +76,7 @@ def build(radius,small_radii=()):
         r_i=I(rr)
         return [str((I(yerr[i])+r_i*sum(map(I,jerr[i]),I(0))
                      +r_i*r_i*I(curvature[i])+I(tails[i])).hi) for i in range(3)]
-    return dict(p0=list(P0),h='.02',inputs=['theta','logA','B'],
+    return dict(p0=list(P0),h='.02',inputs=['epsilon','logA','B'],
                 outputs=['log_phi','psi','w'],max_radius=str(r),
                 offset=list(map(str,y)),jacobian=[[str(z) for z in row] for row in jy],
                 offset_roundoff=list(map(str,yerr)),jacobian_error=[[str(z) for z in row] for row in jerr],
@@ -86,7 +86,7 @@ def build(radius,small_radii=()):
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--radius',default='1e-5')
-    parser.add_argument('--also',nargs='*',default=['1e-6','1e-7'])
+    parser.add_argument('--radius',default='1e-8')
+    parser.add_argument('--also',nargs='*',default=[])
     opts=parser.parse_args()
     print(json.dumps(build(opts.radius,opts.also),indent=2))

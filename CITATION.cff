@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+message: "If you use these numerical certificates, please cite the software."
+title: "Numerical certificates for exact self-similar radial implosion with constant viscosity"
+type: software
+authors:
+  - family-names: Borovikov
+    given-names: Andrey
+version: "1.0.0"
+license: CC-BY-4.0
+abstract: "Outward-rounded interval checks for the shooting proof of a radial self-similar implosion in the three-dimensional barotropic compressible Navier–Stokes equations with constant viscosity."
+keywords:
+  - compressible Navier–Stokes equations
+  - self-similar implosion
+  - interval arithmetic
+  - computer-assisted proof
